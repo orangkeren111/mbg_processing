@@ -1,0 +1,82 @@
+<workflow-app name="mbg-processing-workflow" xmlns="uri:oozie:workflow:0.5">
+    <start to="action1"/>
+
+    <action name="action1">
+        <shell xmlns="uri:oozie:shell-action:0.3">
+            <job-tracker>${jobTracker}</job-tracker>
+            <name-node>${nameNode}</name-node>
+            <exec>spark-submit</exec>
+            <argument>${EXEC_ETL}</argument>
+            <env-var>MONGO_URI=${MONGO_URI}</env-var>
+        </shell>
+        <ok to="action2"/>
+        <error to="fail"/>
+    </action>
+
+    <action name="action2">
+        <shell xmlns="uri:oozie:shell-action:0.3">
+            <job-tracker>${jobTracker}</job-tracker>
+            <name-node>${nameNode}</name-node>
+            <exec>python3</exec>
+            <argument>${EXEC_SPLIT}</argument>
+            <env-var>MONGO_URI=${MONGO_URI}</env-var>
+        </shell>
+        <ok to="action3"/>
+        <error to="fail"/>
+    </action>
+
+    <action name="action3">
+        <shell xmlns="uri:oozie:shell-action:0.3">
+            <job-tracker>${jobTracker}</job-tracker>
+            <name-node>${nameNode}</name-node>
+            <exec>hadoop</exec>
+            <argument>jar</argument>
+            <argument>${HADOOP_HOME}/share/hadoop/tools/lib/hadoop-streaming.jar</argument>
+            <argument>-files</argument>
+            <argument>${EXEC_MAPPER},${EXEC_REDUCER}</argument>
+            <argument>-mapper</argument>
+            <argument>mapper.py</argument>
+            <argument>-reducer</argument>
+            <argument>reducer.py</argument>
+            <argument>-D</argument>
+            <argument>mapreduce.job.reduces=2</argument>
+            <argument>-input</argument>
+            <argument>/batch/part-*.csv</argument>
+            <argument>-output</argument>
+            <argument>/batch/output</argument>
+            <env-var>MONGO_URI=${MONGO_URI}</env-var>
+        </shell>
+        <ok to="action4"/>
+        <error to="fail"/>
+    </action>
+
+    <action name="action4">
+        <shell xmlns="uri:oozie:shell-action:0.3">
+            <job-tracker>${jobTracker}</job-tracker>
+            <name-node>${nameNode}</name-node>
+            <exec>spark-submit</exec>
+            <argument>${EXEC_LOAD_BATCH}</argument>
+            <env-var>MONGO_URI=${MONGO_URI}</env-var>
+        </shell>
+        <ok to="action5"/>
+        <error to="fail"/>
+    </action>
+
+    <action name="action5">
+        <shell xmlns="uri:oozie:shell-action:0.3">
+            <job-tracker>${jobTracker}</job-tracker>
+            <name-node>${nameNode}</name-node>
+            <exec>spark-submit</exec>
+            <argument>${EXEC_STREAMING}</argument>
+            <env-var>MONGO_URI=${MONGO_URI}</env-var>
+        </shell>
+        <ok to="end"/>
+        <error to="fail"/>
+    </action>
+
+    <kill name="fail">
+        <message>MBG workflow failed: [${wf:errorMessage(wf:lastErrorNode())}]</message>
+    </kill>
+
+    <end name="end"/>
+</workflow-app>
