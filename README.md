@@ -36,6 +36,23 @@ cd presentation/server && npm install && cp .env.example .env   # isi MONGO_URI
 cd ../client && npm install
 ```
 
+## Menyalakan layanan WSL (mongod, HDFS, YARN)
+
+```bash
+scripts/start_all.sh start    # idempoten: hanya menyalakan yang belum jalan, menunggu HDFS keluar safe mode
+scripts/start_all.sh status   # jps + port mongod 27018
+scripts/start_all.sh stop
+```
+
+Skrip memakai default `HADOOP_HOME=/usr/local/hadoop`, `JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64`,
+`SPARK_HOME=~/spark` (bisa di-override lewat environment). mongod memakai port 27018, dbpath `~/mongodb/data`.
+
+Semua proses WSL mati begitu semua sesi `wsl` ditutup. Biarkan satu terminal WSL tetap terbuka, atau jalankan dari PowerShell:
+
+```powershell
+wsl -- bash -lc "cd /mnt/d/GitHub/mbg_processing && scripts/start_all.sh start && sleep infinity"
+```
+
 ## Menjalankan pipeline manual (untuk debugging per tahap)
 
 ```bash

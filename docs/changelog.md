@@ -70,3 +70,7 @@
 - Catatan filter protein: count = jumlah dapur dengan protein itu; rata-rata biaya tetap rata-rata keseluruhan provinsi
   karena `protein_mix` hanya menyimpan jumlah.
 - Client: tab "Combined (Batch + Stream)" (sumber, protein, peta, tabel terurut) dan "Data Quality"; peta dipisah ke `ChoroplethMap.jsx`.
+
+## Skrip start_all.sh
+- `scripts/start_all.sh start|stop|status`: menyalakan mongod (27018), HDFS (NameNode, DataNode), YARN (ResourceManager,
+  NodeManager) secara idempoten, menunggu safe mode HDFS selesai, dan mencetak `jps`. Diuji: `start` dua kali aman.
