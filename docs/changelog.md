@@ -49,3 +49,13 @@
   (default 8.8.8.8 dan 1.1.1.1, bisa diatur lewat `DNS_SERVERS`). Di laptop dengan resolver
   lokal 127.0.0.1, query SRV gagal (`querySrv ECONNREFUSED`) walau resolver Windows normal.
 - Diuji: server terhubung ke Atlas dan `/api/provinces` mengembalikan daftar provinsi.
+
+## 2026-12-10 — dashboard: perbaikan arah ring GeoJSON
+- Peta choropleth tampil sebagai satu poligon raksasa. Semua 38 fitur di
+  `presentation/client/public/indonesia-provinces.geojson` (dan salinan
+  `data/raw/provinces.geojson`) memakai ring luar berlawanan jarum jam (konvensi RFC 7946),
+  sedangkan d3-geo (react-simple-maps) mengharapkan searah jarum jam, sehingga `geoArea`
+  > 2π (tiap fitur dianggap "seluruh bola kecuali provinsi").
+- Semua ring dibalik urutan koordinatnya; properti (`id`, `KODE_PROV`, `PROVINSI`) dan 38 fitur
+  dipertahankan. Verifikasi: `geoArea` maksimum 3,8e-3 (semua < 2π), `npm run build` sukses,
+  38 path tampil di browser.
