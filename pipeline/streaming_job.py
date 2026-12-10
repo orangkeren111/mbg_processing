@@ -17,12 +17,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from dotenv import load_dotenv
-from pymongo import MongoClient
-from pyspark.ml import PipelineModel
-from pyspark.ml.functions import vector_to_array
-from pyspark.sql import SparkSession
-from pyspark.sql import functions as F
-from pyspark.sql.types import DoubleType, IntegerType, StringType, StructField, StructType
+
+# pymongo dan pyspark diimpor lazy (di dalam fungsi) supaya logika murni di berkas ini
+# (validate_file, extract_batch_id, merge_summary) bisa dites tanpa Spark/Mongo.
 
 load_dotenv()
 
@@ -33,20 +30,24 @@ BAD_FILES_DIR = Path(os.environ.get("BAD_FILES_DIR", REPO_ROOT / "bad_files"))
 HDFS_BASE = os.environ.get("HDFS_BASE", "").rstrip("/")
 CHECKPOINT_PATH = os.environ.get("CHECKPOINT_PATH", f"{HDFS_BASE}/checkpoints/stream")
 PCA_MODEL_PATH = os.environ.get("PCA_MODEL_PATH", f"{HDFS_BASE}/models/pca_pipeline")
-DB_NAME = "mbg"
+DB_NAME = os.environ.get("MONGO_DB", "mbg")
 VALID_BINS = {"short", "medium", "long"}
 MAX_DISTANCE_KM = 100.0
 
-EXPLICIT_SCHEMA = StructType([
-    StructField("distribution_id", StringType(), True),
-    StructField("province", StringType(), True),
-    StructField("distance_bin", StringType(), True),
-    StructField("kitchen_daily_capacity_portions", IntegerType(), True),
-    StructField("raw_ingredient_cost_per_portion_idr", DoubleType(), True),
-    StructField("transit_time_minutes", DoubleType(), True),
-    StructField("delivery_distance_km", DoubleType(), True),
-    StructField("protein_type", StringType(), True),
-])
+def explicit_schema():
+    from pyspark.sql.types import DoubleType, IntegerType, StringType, StructField, StructType
+
+    return StructType([
+        StructField("distribution_id", StringType(), True),
+        StructField("province", StringType(), True),
+        StructField("distance_bin", StringType(), True),
+        StructField("kitchen_daily_capacity_portions", IntegerType(), True),
+        StructField("raw_ingredient_cost_per_portion_idr", DoubleType(), True),
+        StructField("transit_time_minutes", DoubleType(), True),
+        StructField("delivery_distance_km", DoubleType(), True),
+        StructField("protein_type", StringType(), True),
+    ])
+
 
 _mongo_client = None
 PROCESSED_FILES: set[str] = set()  # nama berkas yang sudah selesai diproses oleh foreachBatch
@@ -56,6 +57,8 @@ def get_db():
     """Satu MongoClient per proses (dipakai driver dan feeder thread)."""
     global _mongo_client
     if _mongo_client is None:
+        from pymongo import MongoClient
+
         _mongo_client = MongoClient(os.environ["MONGO_URI"])
     return _mongo_client[DB_NAME]
 
@@ -135,8 +138,36 @@ def extract_batch_id(filename: str) -> int:
     return int(match.group(1)) if match else 0
 
 
+def merge_summary(existing, new_stats, n, protein, batch_id):
+    """Gabungkan statistik satu (province, distance_bin, batch_id) ke dokumen yang sudah ada.
+
+    existing: dokumen stream_province_summary (atau None). new_stats: dict rata-rata batch ini
+    (kunci avg_*). n: jumlah baris. protein: dict protein -> jumlah. Return None bila batch_id
+    sudah pernah diproses (idempoten), selain itu dict field baru: kitchen_count, protein_mix, avg_*.
+    """
+    if existing and batch_id in existing.get("processed_batch_ids", []):
+        return None
+    if existing:
+        old_n = existing.get("kitchen_count", 0)
+        combined = old_n + n
+        merged = {k: (existing.get(k, 0.0) * old_n + v * n) / combined for k, v in new_stats.items()}
+        mix = dict(existing.get("protein_mix", {}))
+        for k, v in protein.items():
+            mix[k] = mix.get(k, 0) + v
+    else:
+        combined = n
+        merged = dict(new_stats)
+        mix = dict(protein)
+    result = {k: round(v, 4 if k.startswith("avg_pc") else 2) for k, v in merged.items()}
+    result["kitchen_count"] = combined
+    result["protein_mix"] = mix
+    return result
+
+
 def make_process_batch(pca_model):
     """Buat fungsi foreachBatch yang memakai model PCA (di-fit sekali di ETL)."""
+    from pyspark.ml.functions import vector_to_array
+    from pyspark.sql import functions as F
 
     def process_batch(batch_df, _spark_batch_id):
         if batch_df.rdd.isEmpty():
@@ -201,14 +232,7 @@ def make_process_batch(pca_model):
             doc_id = f"{province}__{distance_bin}"
             existing = db.stream_province_summary.find_one({"_id": doc_id})
 
-            # Idempoten: berkas/batch_id yang sudah pernah diproses (kedatangan ganda atau
-            # terlambat) tidak dihitung lagi.
-            if existing and b_id in existing.get("processed_batch_ids", []):
-                skipped_groups += 1
-                continue
-
             n = len(group_rows)
-            total_processed += n
 
             def avg(field):
                 return sum(r[field] for r in group_rows) / n
@@ -226,28 +250,17 @@ def make_process_batch(pca_model):
             for r in group_rows:
                 new_protein[r["protein_type"]] = new_protein.get(r["protein_type"], 0) + 1
 
-            if existing:
-                old_n = existing.get("kitchen_count", 0)
-                combined = old_n + n
-                merged = {
-                    k: (existing.get(k, 0.0) * old_n + v * n) / combined for k, v in new.items()
-                }
-                protein = dict(existing.get("protein_mix", {}))
-                for k, v in new_protein.items():
-                    protein[k] = protein.get(k, 0) + v
-            else:
-                combined = n
-                merged = new
-                protein = new_protein
+            # Idempoten: batch_id yang sudah pernah diproses (kedatangan ganda/terlambat) dilewati.
+            merged_fields = merge_summary(existing, new, n, new_protein, b_id)
+            if merged_fields is None:
+                skipped_groups += 1
+                continue
+            total_processed += n
+            combined = merged_fields["kitchen_count"]
 
-            update_set = {
-                "province": province,
-                "distance_bin": distance_bin,
-                "layer": "stream",
-                "kitchen_count": combined,
-                "protein_mix": protein,
-            }
-            update_set.update({k: round(v, 4 if k.startswith("avg_pc") else 2) for k, v in merged.items()})
+            update_set = {"province": province, "distance_bin": distance_bin, "layer": "stream"}
+            update_set.update(merged_fields)
+            merged = merged_fields
 
             db.stream_province_summary.update_one(
                 {"_id": doc_id},
@@ -287,6 +300,10 @@ def reset_checkpoint(spark):
 
 
 def main():
+    from pyspark.ml import PipelineModel
+    from pyspark.sql import SparkSession
+    from pyspark.sql import functions as F
+
     spark = SparkSession.builder.appName("MBG_Streaming").getOrCreate()
 
     reset_checkpoint(spark)
@@ -307,7 +324,7 @@ def main():
 
     stream_df = (
         spark.readStream
-        .schema(EXPLICIT_SCHEMA)
+        .schema(explicit_schema())
         .csv(STREAM_INPUT_DIR.resolve().as_uri())
         .withColumn("_filename", F.input_file_name())
     )

@@ -70,6 +70,23 @@ spark-submit pipeline/load_batch_to_atlas.py      # 4. batch -> Atlas
 DEMO_MODE=1 spark-submit pipeline/streaming_job.py   # 5. speed layer (15 dtk/berkas, berhenti otomatis)
 ```
 
+## Menjalankan tes
+
+Tes tidak membutuhkan Spark, HDFS, atau MongoDB (pyspark/pymongo diimpor lazy di `streaming_job.py`).
+
+```bash
+# Di WSL (venv yang sama dengan pipeline)
+source .venv/bin/activate
+pip install -r pipeline/requirements-dev.txt
+cd pipeline && python -m pytest -q tests        # mapper/reducer, streaming (validate, merge_summary), split
+
+# Server dashboard (logika gabungan batch+stream)
+cd presentation/server && npm test
+```
+
+Untuk menguji `streaming_job.py` tanpa menyentuh data `mbg`: set `MONGO_DB=mbg_test`,
+`REPLAY_STAGING_DIR`, `STREAM_INPUT_DIR`, `BAD_FILES_DIR`, dan `CHECKPOINT_PATH=file:///tmp/ckpt`.
+
 ## Menjalankan lewat Oozie
 
 1. Edit `pipeline/oozie/job.properties`: `REPO_DIR` (path Linux repo di WSL), `PYSPARK_PYTHON` (python venv).

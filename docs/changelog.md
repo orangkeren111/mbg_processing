@@ -74,3 +74,10 @@
 ## Skrip start_all.sh
 - `scripts/start_all.sh start|stop|status`: menyalakan mongod (27018), HDFS (NameNode, DataNode), YARN (ResourceManager,
   NodeManager) secara idempoten, menunggu safe mode HDFS selesai, dan mencetak `jps`. Diuji: `start` dua kali aman.
+
+## Tes otomatis pipeline
+- `pipeline/tests/` (pytest, `requirements-dev.txt`): mapper/reducer lewat subprocess (baris rusak dilewati, protein_mix berupa jumlah),
+  `validate_file`, `extract_batch_id`, `merge_summary`, `deterministic_key`, `write_chunks`. 20 tes lolos.
+- Refaktor kecil `streaming_job.py`: penggabungan rata-rata berbobot dan protein_mix dikeluarkan menjadi fungsi murni `merge_summary`
+  (perilaku sama); impor pyspark/pymongo dibuat lazy; nama database bisa di-override lewat `MONGO_DB` (default `mbg`).
+- Diuji ulang end-to-end lokal: 2 berkas x 300 baris ke database `mbg_test` menghasilkan 600 dapur, 2 log stream; database uji dihapus.
