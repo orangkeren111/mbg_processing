@@ -1,0 +1,45 @@
+# Changelog
+
+## 2026-12-10 — verifikasi pipeline di WSL (YARN + MongoDB)
+
+### Perbaikan bug
+- `pipeline/etl_job.py`, `load_batch_to_atlas.py`, `streaming_job.py`: default `HDFS_BASE`
+  dari `"hdfs://"` menjadi `""`. `.rstrip("/")` memotong `hdfs://` menjadi `hdfs:`, sehingga
+  path menjadi `hdfs:/models/...` dan Spark error `Incomplete HDFS URI, no host`.
+  Dengan default kosong, path (`/clean/...`, `/models/...`, `/batch/output/...`,
+  `/checkpoints/stream`) dibaca lewat `fs.defaultFS`. Override `file:///...` tetap berlaku.
+- `README.md`, `BRIEF.md`, `pipeline/oozie/run_step.sh`: `-D mapreduce.job.reduces=2`
+  dipindah ke depan `-files`/`-mapper`. Opsi generik Hadoop harus sebelum opsi streaming,
+  kalau tidak muncul `Unrecognized option: -D`.
+- Nama jar Hadoop Streaming memakai glob `hadoop-streaming-*.jar` (jar bawaan berversi,
+  mis. `hadoop-streaming-3.4.1.jar`).
+- `.gitattributes`: `*.sh text eol=lf` agar skrip shell tidak berakhir baris CRLF di Windows.
+
+### Dokumentasi setup (README)
+- Venv memakai Python 3.12 (PySpark 3.5 tidak cocok dengan Python 3.14).
+- Environment Hadoop/Spark, termasuk `HADOOP_CONF_DIR` (wajib agar Spark membaca `fs.defaultFS`).
+- HDFS/YARN harus dinyalakan di sesi WSL yang sama dengan pipeline (proses mati saat sesi ditutup).
+
+### Hasil uji (WSL Ubuntu, Hadoop 3.4.1, Spark 3.5, JDK 11)
+- YARN aktif (mapred-site.xml dan yarn-site.xml sesuai USER_SETUP B.2). Job streaming tampil
+  sebagai aplikasi YARN: 4 map, 2 reduce, 10.000 record masuk, 114 baris keluar.
+- Pipeline penuh `run_step.sh` etl, split, batch, load, stream (DEMO_MODE=1) selesai ke
+  MongoDB Atlas. Koleksi di db `mbg`: `pca_kitchens` 13.000, `batch_province_summary` 114,
+  `stream_province_summary` 114, `data_quality_log` 12. `invalid_records` kosong karena data
+  bersih tidak menghasilkan baris invalid.
+
+### Oozie
+- Oozie sudah pensiun (Apache Attic, 2025). Rilis terakhir 5.2.1 dibangun untuk Hadoop 2.x.
+- Build 5.2.1 dengan `-Dhadoop.version=3.4.1` (JDK 8, Maven 3.9) gagal di modul
+  `oozie-fluent-job-api`: `jax-maven-plugin:0.1.6:xjc` tidak bisa membaca descriptor
+  `org.glassfish.jaxb:txw2:2.4.0-b180608.0325`.
+- Alternatif orkestrasi (mis. Apache Airflow) masih dibahas bersama tim; belum diputuskan.
+
+## 2026-12-10 — perubahan dari kerangka awal (`3ec80a8`)
+- Skema baca CSV diganti: file Kaggle punya 26 kolom, skema awal hanya 7 kolom dengan urutan
+  berbeda. Spark memetakan skema berdasarkan posisi, jadi kolom teks terbaca sebagai angka.
+- Path data lokal memakai `file://` agar tidak terbaca sebagai HDFS saat `fs.defaultFS` HDFS.
+- Cleaning diperluas (trim, string kosong jadi null, imputasi `protein_type`, validasi jarak),
+  streaming dengan penanganan berkas rusak (`bad_files/`) dan data telat, serta
+  `scripts/inject_faults.py` untuk skenario Bab 7.
+- Workflow Oozie ditulis ulang dengan `run_step.sh` (skrip dijalankan dari folder repo di WSL).
