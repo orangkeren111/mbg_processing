@@ -43,3 +43,9 @@
   streaming dengan penanganan berkas rusak (`bad_files/`) dan data telat, serta
   `scripts/inject_faults.py` untuk skenario Bab 7.
 - Workflow Oozie ditulis ulang dengan `run_step.sh` (skrip dijalankan dari folder repo di WSL).
+
+## 2026-12-10 — dashboard server: koneksi Atlas lewat SRV
+- `presentation/server/index.js`: untuk URI `mongodb+srv://`, Node memakai DNS publik
+  (default 8.8.8.8 dan 1.1.1.1, bisa diatur lewat `DNS_SERVERS`). Di laptop dengan resolver
+  lokal 127.0.0.1, query SRV gagal (`querySrv ECONNREFUSED`) walau resolver Windows normal.
+- Diuji: server terhubung ke Atlas dan `/api/provinces` mengembalikan daftar provinsi.

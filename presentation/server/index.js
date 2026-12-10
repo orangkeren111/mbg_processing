@@ -1,4 +1,5 @@
 import "dotenv/config";
+import dns from "node:dns";
 import express from "express";
 import cors from "cors";
 import { MongoClient } from "mongodb";
@@ -114,6 +115,12 @@ app.get("/api/convergence/:province/:bin", async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+// mongodb+srv:// butuh query DNS SRV. Resolver lokal (mis. 127.0.0.1) sering tidak
+// menjawabnya (querySrv ECONNREFUSED), jadi pakai DNS publik hanya untuk URI SRV.
+if (MONGO_URI.startsWith("mongodb+srv://")) {
+  dns.setServers((process.env.DNS_SERVERS || "8.8.8.8,1.1.1.1").split(","));
+}
 
 MongoClient.connect(MONGO_URI)
   .then((client) => {
