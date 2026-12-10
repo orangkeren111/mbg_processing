@@ -10,7 +10,8 @@ from pyspark.sql import SparkSession
 
 load_dotenv()
 
-HDFS_BATCH_OUTPUT = "hdfs:///batch/output/part-*"
+HDFS_BASE = os.environ.get("HDFS_BASE", "hdfs://").rstrip("/")
+HDFS_BATCH_OUTPUT = os.environ.get("HDFS_BATCH_OUTPUT", f"{HDFS_BASE}/batch/output/part-*")
 DB_NAME = "mbg"
 
 

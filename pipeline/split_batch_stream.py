@@ -1,13 +1,17 @@
 """Deterministic split of HDFS /clean/cleaned.csv into batch (10k) and streaming (3k)."""
 
 import hashlib
-import os
+import shutil
 import subprocess
 from pathlib import Path
 
+REPO_ROOT = Path(__file__).resolve().parent.parent
 HDFS_INPUT_DIR = "/clean/cleaned.csv"
 HDFS_BATCH_DIR = "/batch"
-STAGING_DIR = Path("data/staging/replay_staging")
+STAGING_DIR = REPO_ROOT / "data/staging/replay_staging"
+STREAM_INPUT_DIR = REPO_ROOT / "stream_input"
+BAD_FILES_DIR = REPO_ROOT / "bad_files"
+TMP_BATCH_DIR = REPO_ROOT / "data/staging/batch_tmp"
 BATCH_LIMIT = 10000
 BATCH_PARTS = 4
 STREAM_PARTS = 10
@@ -44,16 +48,31 @@ def write_chunks(lines: list[str], num_parts: int, out_dir: Path, start_idx: int
     return paths
 
 
+def reset_dir(path: Path):
+    """Kosongkan direktori supaya sisa run sebelumnya tidak ikut terbaca."""
+    if path.exists():
+        shutil.rmtree(path)
+    path.mkdir(parents=True, exist_ok=True)
+
+
 def main():
     lines = read_hdfs_csv_lines(HDFS_INPUT_DIR)
     lines.sort(key=deterministic_key)
 
     batch_lines = lines[:BATCH_LIMIT]
     stream_lines = lines[BATCH_LIMIT : BATCH_LIMIT + 3000]
+    print(f"Total baris bersih: {len(lines)} -> batch: {len(batch_lines)}, stream: {len(stream_lines)}")
+    if len(lines) < BATCH_LIMIT + 3000:
+        print("[WARN] Baris bersih kurang dari 13.000; jalur stream lebih kecil dari 3.000.")
 
-    # Write batch parts locally then upload to HDFS /batch/part-0000{0..3}.csv
-    tmp_batch_dir = Path("data/staging/batch_tmp")
-    batch_files = write_chunks(batch_lines, BATCH_PARTS, tmp_batch_dir, start_idx=0)
+    # Bersihkan sisa run sebelumnya (replay, stream_input, bad_files, output batch lama).
+    for d in (STAGING_DIR, STREAM_INPUT_DIR, BAD_FILES_DIR, TMP_BATCH_DIR):
+        reset_dir(d)
+    subprocess.run(["hdfs", "dfs", "-rm", "-r", "-f", "-skipTrash", f"{HDFS_BATCH_DIR}/output"], check=True)
+    subprocess.run(["hdfs", "dfs", "-rm", "-f", "-skipTrash", f"{HDFS_BATCH_DIR}/part-*.csv"], check=True)
+
+    # Tulis batch ke lokal lalu unggah ke HDFS /batch/part-0000{0..3}.csv
+    batch_files = write_chunks(batch_lines, BATCH_PARTS, TMP_BATCH_DIR, start_idx=0)
     subprocess.run(["hdfs", "dfs", "-mkdir", "-p", HDFS_BATCH_DIR], check=True)
     for fpath in batch_files:
         subprocess.run(["hdfs", "dfs", "-put", "-f", str(fpath), f"{HDFS_BATCH_DIR}/{fpath.name}"], check=True)

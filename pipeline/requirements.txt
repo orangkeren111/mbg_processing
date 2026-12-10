@@ -1,3 +1,6 @@
 pyspark==3.5.*
 pymongo
 python-dotenv
+numpy
+pandas
+setuptools

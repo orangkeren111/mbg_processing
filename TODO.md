@@ -41,3 +41,14 @@
 - [x] `presentation/client/src/views/Choropleth.jsx` (`react-simple-maps`, join via `geojson_name`, color by `kitchen_count`, tooltip)
 - [x] `presentation/client/src/views/ScatterPCA.jsx` (`recharts`, `x=pc1`, `y=pc2`, `color=province`, `size=kitchen_daily_capacity_portions`, quadrant labels)
 - [x] `presentation/client/src/views/Convergence.jsx` (`recharts`, province+bin selector, `stream_history[].avg_cost` line + `batch.avg_cost` reference line, X-axis `batch_id` 1..10)
+
+---
+## 6. Perbaikan lanjutan (Fase 0-2)
+- [x] `.gitignore`, `data/raw/province_mapping.csv` (draf 38 baris, perlu diperiksa tim), GeoJSON provinsi
+- [x] `etl_job.py`: skema 26 kolom, path `file://`, imputasi protein_type, log duplikat/unmapped/varians PCA (diuji lokal pada data asli: 13.000 baris, varians 3 PC = 87,8%)
+- [x] `split_batch_stream.py`: path repo-relatif, bersihkan sisa run
+- [x] `streaming_job.py`: PCA tersimpan dipakai di micro-batch, upsert idempoten, validasi schema drift ke `bad_files/`, berhenti otomatis
+- [x] Oozie: `run_step.sh` + workflow 5 aksi (diuji hanya sebagai XML; belum dijalankan di Oozie)
+- [x] `scripts/inject_faults.py` (diuji lokal untuk 5 skenario)
+- [ ] Jalankan end-to-end di WSL (Hadoop, Oozie, Atlas) dan ambil bukti screenshot
+- [ ] Diagram arsitektur, spesifikasi data, dokumen algoritma; isi slide 8 dan 10
