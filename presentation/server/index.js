@@ -3,6 +3,7 @@ import dns from "node:dns";
 import express from "express";
 import cors from "cors";
 import { MongoClient } from "mongodb";
+import { mergeByProvince, summarizeQuality } from "./lambda.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -14,7 +15,7 @@ if (!MONGO_URI) {
   process.exit(1);
 }
 
-app.use(cors({ origin: "http://localhost:5173" }));
+app.use(cors({ origin: /^http:\/\/localhost:\d+$/ }));
 app.use(express.json());
 
 let db;
@@ -68,6 +69,70 @@ app.get("/api/choropleth", async (_req, res) => {
       ])
       .toArray();
     res.json(grouped);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+async function geojsonNames() {
+  const rows = await db
+    .collection("pca_kitchens")
+    .aggregate([{ $group: { _id: "$province", geojson_name: { $first: "$geojson_name" }, province_code: { $first: "$province_code" } } }])
+    .toArray();
+  return new Map(rows.map((r) => [r._id, r]));
+}
+
+// Inti Lambda: jawaban akhir = batch view + speed view, digabung per provinsi.
+app.get("/api/combined", async (req, res) => {
+  try {
+    const protein = req.query.protein || null;
+    const [batchDocs, streamDocs, names] = await Promise.all([
+      db.collection("batch_province_summary").find({}).toArray(),
+      db.collection("stream_province_summary").find({}, { projection: { history: 0, processed_batch_ids: 0 } }).toArray(),
+      geojsonNames(),
+    ]);
+    const rows = mergeByProvince(batchDocs, streamDocs, protein).map((r) => ({
+      ...r,
+      geojson_name: names.get(r.province)?.geojson_name || r.province,
+      province_code: names.get(r.province)?.province_code ?? null,
+    }));
+    res.json({
+      protein,
+      note: protein
+        ? "Count = jumlah dapur dengan protein ini. Rata-rata biaya tetap rata-rata keseluruhan provinsi karena protein_mix hanya menyimpan jumlah."
+        : null,
+      rows,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get("/api/proteins", async (_req, res) => {
+  try {
+    const set = new Set();
+    for (const coll of ["batch_province_summary", "stream_province_summary"]) {
+      const docs = await db.collection(coll).find({}, { projection: { protein_mix: 1 } }).toArray();
+      docs.forEach((d) => Object.keys(d.protein_mix || {}).forEach((k) => set.add(k)));
+    }
+    res.json([...set].sort());
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get("/api/quality", async (_req, res) => {
+  try {
+    const logs = await db.collection("data_quality_log").find({}, { projection: { _id: 0, pca_loadings: 0 } }).sort({ ts: 1 }).toArray();
+    const invalid = await db
+      .collection("invalid_records")
+      .aggregate([{ $group: { _id: { $ifNull: ["$reject_reason", "unknown"] }, count: { $sum: 1 } } }, { $sort: { count: -1 } }])
+      .toArray();
+    const invalidCount = invalid.reduce((s, r) => s + r.count, 0);
+    const summary = summarizeQuality(logs, invalidCount);
+    summary.stream.bad_files = summary.stream.bad_files.slice(-20).reverse();
+    summary.invalid_by_reason = invalid.map((r) => ({ reason: r._id, count: r.count }));
+    res.json(summary);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

@@ -62,3 +62,11 @@
 
 ## Perbaikan zoom peta choropleth
 - Choropleth.jsx: viewBox 980x400, scale 1180, tinggi otomatis agar seluruh Indonesia terlihat penuh.
+
+## Dashboard gabungan Lambda dan kualitas data
+- Server: `/api/combined?protein=` (batch + stream per provinsi, rata-rata berbobot, protein_mix dijumlahkan),
+  `/api/proteins`, `/api/quality` (dari `data_quality_log` dan `invalid_records`). Logika murni di `presentation/server/lambda.js`
+  dengan tes `npm test`. CORS kini menerima `http://localhost:<port>` apa pun.
+- Catatan filter protein: count = jumlah dapur dengan protein itu; rata-rata biaya tetap rata-rata keseluruhan provinsi
+  karena `protein_mix` hanya menyimpan jumlah.
+- Client: tab "Combined (Batch + Stream)" (sumber, protein, peta, tabel terurut) dan "Data Quality"; peta dipisah ke `ChoroplethMap.jsx`.

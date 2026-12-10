@@ -13,3 +13,7 @@ export const getChoropleth = () => fetchJson("/api/choropleth");
 export const getScatter = () => fetchJson("/api/scatter");
 export const getConvergence = (province, bin) =>
   fetchJson(`/api/convergence/${encodeURIComponent(province)}/${encodeURIComponent(bin)}`);
+export const getCombined = (protein) =>
+  fetchJson(`/api/combined${protein ? `?protein=${encodeURIComponent(protein)}` : ""}`);
+export const getProteins = () => fetchJson("/api/proteins");
+export const getQuality = () => fetchJson("/api/quality");

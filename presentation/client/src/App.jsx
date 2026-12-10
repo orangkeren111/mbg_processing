@@ -2,10 +2,14 @@ import React, { useState } from "react";
 import Choropleth from "./views/Choropleth.jsx";
 import ScatterPCA from "./views/ScatterPCA.jsx";
 import Convergence from "./views/Convergence.jsx";
+import Combined from "./views/Combined.jsx";
+import Quality from "./views/Quality.jsx";
 
 const TABS = [
   { id: "choropleth", label: "Province Choropleth" },
   { id: "scatter", label: "PCA Scatter" },
+  { id: "combined", label: "Combined (Batch + Stream)" },
+  { id: "quality", label: "Data Quality" },
   { id: "convergence", label: "Batch vs Stream Convergence" },
 ];
 
@@ -40,6 +44,8 @@ export default function App() {
       <main style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 20, background: "#ffffff" }}>
         {activeTab === "choropleth" && <Choropleth />}
         {activeTab === "scatter" && <ScatterPCA />}
+        {activeTab === "combined" && <Combined />}
+        {activeTab === "quality" && <Quality />}
         {activeTab === "convergence" && <Convergence />}
       </main>
     </div>
