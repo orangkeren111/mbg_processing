@@ -23,7 +23,7 @@ load_dotenv()
 # File lokal dibaca dengan awalan file:// supaya tidak terbaca sebagai HDFS ketika
 # fs.defaultFS=hdfs://... Semua path bisa di-override lewat environment.
 REPO_ROOT = Path(__file__).resolve().parent.parent
-HDFS_BASE = os.environ.get("HDFS_BASE", "hdfs://").rstrip("/")  # default -> "hdfs:///..."
+HDFS_BASE = os.environ.get("HDFS_BASE", "").rstrip("/")  # kosong -> "/clean/..." lewat fs.defaultFS
 
 
 def _local_uri(path: Path) -> str:

@@ -150,7 +150,7 @@ Linear, 5 shell-action nodes:
 Action	Command	OK →
 Action 1	spark-submit etl_job.py	action2
 Action 2	python3 split_batch_stream.py	action3
-Action 3	hadoop jar $HADOOP_HOME/share/hadoop/tools/lib/hadoop-streaming.jar -files mapper.py,reducer.py -mapper mapper.py -reducer reducer.py -D mapreduce.job.reduces=2 -input /batch/part-*.csv -output /batch/output	action4
+Action 3	hadoop jar $(ls $HADOOP_HOME/share/hadoop/tools/lib/hadoop-streaming-*.jar | head -n1) -D mapreduce.job.reduces=2 -files mapper.py,reducer.py -mapper mapper.py -reducer reducer.py -input /batch/part-*.csv -output /batch/output	action4
 Action 4	spark-submit load_batch_to_atlas.py	action5
 Action 5	spark-submit streaming_job.py	end
 Every action: <error to="fail"/>

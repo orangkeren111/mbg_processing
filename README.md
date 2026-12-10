@@ -8,10 +8,22 @@ dashboard di Windows. Orkestrasi memakai **Apache Oozie** (5 shell-action beruru
 
 ```bash
 # Di WSL, dari folder repo (mis. ~/mbg_processing)
-python3 -m venv .venv && source .venv/bin/activate
+# Pakai Python 3.12 (atau 3.10/3.11): PySpark 3.5 tidak cocok dengan Python 3.14
+python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r pipeline/requirements.txt
 cp pipeline/.env.example pipeline/.env      # isi MONGO_URI (jangan di-commit)
+
+# Environment Hadoop/Spark (sesuaikan path; letakkan di ~/.bashrc)
+export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+export HADOOP_HOME=/usr/local/hadoop
+export HADOOP_CONF_DIR=$HADOOP_HOME/etc/hadoop   # wajib: agar Spark membaca fs.defaultFS (HDFS)
+export SPARK_HOME=$HOME/spark
+export PATH=$JAVA_HOME/bin:$HADOOP_HOME/bin:$HADOOP_HOME/sbin:$SPARK_HOME/bin:$PATH
 ```
+
+HDFS harus hidup di sesi yang sama dengan pipeline (`start-dfs.sh`, atau
+`hdfs --daemon start namenode && hdfs --daemon start datanode`). Di WSL, proses
+latar mati ketika semua sesi `wsl` ditutup, jadi nyalakan ulang bila perlu dan cek dengan `jps`.
 
 Data (sudah ada di repo lokal, tidak di-commit kecuali pemetaan & GeoJSON):
 - `data/raw/mbg.csv` (Kaggle, 13.000 baris x 26 kolom)
@@ -31,10 +43,11 @@ source .venv/bin/activate
 spark-submit pipeline/etl_job.py                  # 1. ETL + PCA
 python3 pipeline/split_batch_stream.py            # 2. split 10k batch / 3k stream
 hdfs dfs -rm -r -f /batch/output
-hadoop jar $HADOOP_HOME/share/hadoop/tools/lib/hadoop-streaming.jar \
+STREAMING_JAR=$(ls "$HADOOP_HOME"/share/hadoop/tools/lib/hadoop-streaming-*.jar | head -n1)
+hadoop jar "$STREAMING_JAR" \
+  -D mapreduce.job.reduces=2 \
   -files pipeline/mapper.py,pipeline/reducer.py \
   -mapper "python3 mapper.py" -reducer "python3 reducer.py" \
-  -D mapreduce.job.reduces=2 \
   -input '/batch/part-*.csv' -output /batch/output   # 3. batch layer
 spark-submit pipeline/load_batch_to_atlas.py      # 4. batch -> Atlas
 DEMO_MODE=1 spark-submit pipeline/streaming_job.py   # 5. speed layer (15 dtk/berkas, berhenti otomatis)

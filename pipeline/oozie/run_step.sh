@@ -25,11 +25,12 @@ case "$STEP" in
   split)  "$PY" pipeline/split_batch_stream.py ;;
   batch)
     hdfs dfs -rm -r -f -skipTrash /batch/output
-    hadoop jar "$HADOOP_HOME/share/hadoop/tools/lib/hadoop-streaming.jar" \
+    STREAMING_JAR=$(ls "$HADOOP_HOME"/share/hadoop/tools/lib/hadoop-streaming-*.jar | head -n1)
+    hadoop jar "$STREAMING_JAR" \
+      -D mapreduce.job.reduces=2 \
       -files pipeline/mapper.py,pipeline/reducer.py \
       -mapper "$PY mapper.py" \
       -reducer "$PY reducer.py" \
-      -D mapreduce.job.reduces=2 \
       -input '/batch/part-*.csv' \
       -output /batch/output ;;
   load)   spark-submit pipeline/load_batch_to_atlas.py ;;
