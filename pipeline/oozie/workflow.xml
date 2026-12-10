@@ -5,9 +5,16 @@
         <shell xmlns="uri:oozie:shell-action:0.3">
             <job-tracker>${jobTracker}</job-tracker>
             <name-node>${nameNode}</name-node>
-            <exec>spark-submit</exec>
-            <argument>${EXEC_ETL}</argument>
+            <exec>run_step.sh</exec>
+            <argument>etl</argument>
+            <env-var>REPO_DIR=${REPO_DIR}</env-var>
             <env-var>MONGO_URI=${MONGO_URI}</env-var>
+            <env-var>JAVA_HOME=${JAVA_HOME}</env-var>
+            <env-var>HADOOP_HOME=${HADOOP_HOME}</env-var>
+            <env-var>SPARK_HOME=${SPARK_HOME}</env-var>
+            <env-var>PYSPARK_PYTHON=${PYSPARK_PYTHON}</env-var>
+            <env-var>DEMO_MODE=${DEMO_MODE}</env-var>
+            <file>${wf:appPath()}/run_step.sh#run_step.sh</file>
         </shell>
         <ok to="action2"/>
         <error to="fail"/>
@@ -17,9 +24,16 @@
         <shell xmlns="uri:oozie:shell-action:0.3">
             <job-tracker>${jobTracker}</job-tracker>
             <name-node>${nameNode}</name-node>
-            <exec>python3</exec>
-            <argument>${EXEC_SPLIT}</argument>
+            <exec>run_step.sh</exec>
+            <argument>split</argument>
+            <env-var>REPO_DIR=${REPO_DIR}</env-var>
             <env-var>MONGO_URI=${MONGO_URI}</env-var>
+            <env-var>JAVA_HOME=${JAVA_HOME}</env-var>
+            <env-var>HADOOP_HOME=${HADOOP_HOME}</env-var>
+            <env-var>SPARK_HOME=${SPARK_HOME}</env-var>
+            <env-var>PYSPARK_PYTHON=${PYSPARK_PYTHON}</env-var>
+            <env-var>DEMO_MODE=${DEMO_MODE}</env-var>
+            <file>${wf:appPath()}/run_step.sh#run_step.sh</file>
         </shell>
         <ok to="action3"/>
         <error to="fail"/>
@@ -29,22 +43,16 @@
         <shell xmlns="uri:oozie:shell-action:0.3">
             <job-tracker>${jobTracker}</job-tracker>
             <name-node>${nameNode}</name-node>
-            <exec>hadoop</exec>
-            <argument>jar</argument>
-            <argument>${HADOOP_HOME}/share/hadoop/tools/lib/hadoop-streaming.jar</argument>
-            <argument>-files</argument>
-            <argument>${EXEC_MAPPER},${EXEC_REDUCER}</argument>
-            <argument>-mapper</argument>
-            <argument>mapper.py</argument>
-            <argument>-reducer</argument>
-            <argument>reducer.py</argument>
-            <argument>-D</argument>
-            <argument>mapreduce.job.reduces=2</argument>
-            <argument>-input</argument>
-            <argument>/batch/part-*.csv</argument>
-            <argument>-output</argument>
-            <argument>/batch/output</argument>
+            <exec>run_step.sh</exec>
+            <argument>batch</argument>
+            <env-var>REPO_DIR=${REPO_DIR}</env-var>
             <env-var>MONGO_URI=${MONGO_URI}</env-var>
+            <env-var>JAVA_HOME=${JAVA_HOME}</env-var>
+            <env-var>HADOOP_HOME=${HADOOP_HOME}</env-var>
+            <env-var>SPARK_HOME=${SPARK_HOME}</env-var>
+            <env-var>PYSPARK_PYTHON=${PYSPARK_PYTHON}</env-var>
+            <env-var>DEMO_MODE=${DEMO_MODE}</env-var>
+            <file>${wf:appPath()}/run_step.sh#run_step.sh</file>
         </shell>
         <ok to="action4"/>
         <error to="fail"/>
@@ -54,9 +62,16 @@
         <shell xmlns="uri:oozie:shell-action:0.3">
             <job-tracker>${jobTracker}</job-tracker>
             <name-node>${nameNode}</name-node>
-            <exec>spark-submit</exec>
-            <argument>${EXEC_LOAD_BATCH}</argument>
+            <exec>run_step.sh</exec>
+            <argument>load</argument>
+            <env-var>REPO_DIR=${REPO_DIR}</env-var>
             <env-var>MONGO_URI=${MONGO_URI}</env-var>
+            <env-var>JAVA_HOME=${JAVA_HOME}</env-var>
+            <env-var>HADOOP_HOME=${HADOOP_HOME}</env-var>
+            <env-var>SPARK_HOME=${SPARK_HOME}</env-var>
+            <env-var>PYSPARK_PYTHON=${PYSPARK_PYTHON}</env-var>
+            <env-var>DEMO_MODE=${DEMO_MODE}</env-var>
+            <file>${wf:appPath()}/run_step.sh#run_step.sh</file>
         </shell>
         <ok to="action5"/>
         <error to="fail"/>
@@ -66,9 +81,16 @@
         <shell xmlns="uri:oozie:shell-action:0.3">
             <job-tracker>${jobTracker}</job-tracker>
             <name-node>${nameNode}</name-node>
-            <exec>spark-submit</exec>
-            <argument>${EXEC_STREAMING}</argument>
+            <exec>run_step.sh</exec>
+            <argument>stream</argument>
+            <env-var>REPO_DIR=${REPO_DIR}</env-var>
             <env-var>MONGO_URI=${MONGO_URI}</env-var>
+            <env-var>JAVA_HOME=${JAVA_HOME}</env-var>
+            <env-var>HADOOP_HOME=${HADOOP_HOME}</env-var>
+            <env-var>SPARK_HOME=${SPARK_HOME}</env-var>
+            <env-var>PYSPARK_PYTHON=${PYSPARK_PYTHON}</env-var>
+            <env-var>DEMO_MODE=${DEMO_MODE}</env-var>
+            <file>${wf:appPath()}/run_step.sh#run_step.sh</file>
         </shell>
         <ok to="end"/>
         <error to="fail"/>
