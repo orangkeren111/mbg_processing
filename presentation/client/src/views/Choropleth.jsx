@@ -44,6 +44,7 @@ export default function Choropleth() {
           {({ geographies }) =>
             geographies.map((geo) => {
               const name =
+                geo.properties?.PROVINSI ||
                 geo.properties?.Propinsi ||
                 geo.properties?.NAME_1 ||
                 geo.properties?.name ||

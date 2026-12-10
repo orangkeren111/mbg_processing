@@ -108,7 +108,7 @@ app.get("/api/convergence/:province/:bin", async (req, res) => {
     ]);
     res.json({
       batch: batch || null,
-      stream_history: stream?.history || [],
+      stream_history: [...(stream?.history || [])].sort((a, b) => a.batch_id - b.batch_id),
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
