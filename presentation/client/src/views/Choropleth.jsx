@@ -37,8 +37,10 @@ export default function Choropleth() {
       <h2 style={{ marginTop: 0 }}>Kitchen Count by Province</h2>
       <ComposableMap
         projection="geoMercator"
-        projectionConfig={{ center: [118, -2], scale: 1050 }}
-        style={{ width: "100%", height: 480 }}
+        width={980}
+        height={400}
+        projectionConfig={{ center: [118, -2.5], scale: 1180 }}
+        style={{ width: "100%", height: "auto" }}
       >
         <Geographies geography={GEO_URL}>
           {({ geographies }) =>

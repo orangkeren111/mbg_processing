@@ -59,3 +59,6 @@
 - Semua ring dibalik urutan koordinatnya; properti (`id`, `KODE_PROV`, `PROVINSI`) dan 38 fitur
   dipertahankan. Verifikasi: `geoArea` maksimum 3,8e-3 (semua < 2π), `npm run build` sukses,
   38 path tampil di browser.
+
+## Perbaikan zoom peta choropleth
+- Choropleth.jsx: viewBox 980x400, scale 1180, tinggi otomatis agar seluruh Indonesia terlihat penuh.
