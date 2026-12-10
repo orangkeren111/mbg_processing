@@ -1,0 +1,39 @@
+# Secrets
+.env
+*.env
+!.env.example
+**/.env
+!**/.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Node
+node_modules/
+presentation/client/dist/
+presentation/server/node_modules/
+npm-debug.log*
+
+# Data (dataset besar / hasil olahan; jangan di-commit)
+data/raw/mbg.csv
+data/staging/
+stream_input/
+bad_files/
+evidence/*.mp4
+
+# Spark / Hadoop / Oozie lokal
+spark-warehouse/
+metastore_db/
+derby.log
+checkpoints/
+*.crc
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

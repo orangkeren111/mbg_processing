@@ -1,0 +1,39 @@
+kaggle_name,geojson_name,province_code
+Aceh,Aceh,11
+Bali,Bali,51
+Bangka Belitung,Kepulauan Bangka Belitung,19
+Banten,Banten,36
+Bengkulu,Bengkulu,17
+DI Yogyakarta,Daerah Istimewa Yogyakarta,34
+DKI Jakarta,DKI Jakarta,31
+Gorontalo,Gorontalo,75
+Jambi,Jambi,15
+Jawa Barat,Jawa Barat,32
+Jawa Tengah,Jawa Tengah,33
+Jawa Timur,Jawa Timur,35
+Kalimantan Barat,Kalimantan Barat,61
+Kalimantan Selatan,Kalimantan Selatan,63
+Kalimantan Tengah,Kalimantan Tengah,62
+Kalimantan Timur,Kalimantan Timur,64
+Kalimantan Utara,Kalimantan Utara,65
+Kepulauan Riau,Kepulauan Riau,21
+Lampung,Lampung,18
+Maluku,Maluku,81
+Maluku Utara,Maluku Utara,82
+Nusa Tenggara Barat,Nusa Tenggara Barat,52
+Nusa Tenggara Timur,Nusa Tenggara Timur,53
+Papua,Papua,91-A
+Papua Barat,Papua Barat,92-A
+Papua Barat Daya,Papua Barat Daya,92-B
+Papua Pegunungan,Papua Pegunungan,91-B
+Papua Selatan,Papua Selatan,91-C
+Papua Tengah,Papua Tengah,91-D
+Riau,Riau,14
+Sulawesi Barat,Sulawesi Barat,76
+Sulawesi Selatan,Sulawesi Selatan,73
+Sulawesi Tengah,Sulawesi Tengah,72
+Sulawesi Tenggara,Sulawesi Tenggara,74
+Sulawesi Utara,Sulawesi Utara,71
+Sumatera Barat,Sumatera Barat,13
+Sumatera Selatan,Sumatera Selatan,16
+Sumatera Utara,Sumatera Utara,12
