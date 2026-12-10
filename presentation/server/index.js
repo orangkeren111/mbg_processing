@@ -8,7 +8,7 @@ import { mergeByProvince, summarizeQuality } from "./lambda.js";
 const app = express();
 const PORT = process.env.PORT || 3000;
 const MONGO_URI = process.env.MONGO_URI;
-const DB_NAME = "mbg";
+const DB_NAME = process.env.MONGO_DB || "mbg";
 
 if (!MONGO_URI) {
   console.error("Missing MONGO_URI environment variable");

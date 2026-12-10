@@ -37,7 +37,7 @@ PROVINCE_MAPPING_PATH = os.environ.get(
 CLEAN_PARQUET_PATH = os.environ.get("CLEAN_PARQUET_PATH", f"{HDFS_BASE}/clean/cleaned.parquet")
 CLEAN_CSV_PATH = os.environ.get("CLEAN_CSV_PATH", f"{HDFS_BASE}/clean/cleaned.csv")
 PCA_MODEL_PATH = os.environ.get("PCA_MODEL_PATH", f"{HDFS_BASE}/models/pca_pipeline")
-DB_NAME = "mbg"
+DB_NAME = os.environ.get("MONGO_DB", "mbg")
 
 MAX_DISTANCE_KM = 100.0
 DEFAULT_PROTEIN = "Unknown"

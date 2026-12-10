@@ -81,3 +81,8 @@
 - Refaktor kecil `streaming_job.py`: penggabungan rata-rata berbobot dan protein_mix dikeluarkan menjadi fungsi murni `merge_summary`
   (perilaku sama); impor pyspark/pymongo dibuat lazy; nama database bisa di-override lewat `MONGO_DB` (default `mbg`).
 - Diuji ulang end-to-end lokal: 2 berkas x 300 baris ke database `mbg_test` menghasilkan 600 dapur, 2 log stream; database uji dihapus.
+
+## Fault injection nyata
+- `scripts/run_fault_demo.sh`: menjalankan seluruh pipeline pada data rusak secara terisolasi (HDFS `/fault`, database `mbg_fault`).
+  Override env baru: `MONGO_DB` (etl, load, streaming, server), `HDFS_BASE`/`REPLAY_STAGING_DIR`/`STREAM_INPUT_DIR`/`BAD_FILES_DIR`/`TMP_BATCH_DIR` (split), `FAULTY_CSV` (inject_faults).
+- Hasil dan bukti: `docs/fault_injection_results.md` dan `evidence/`.

@@ -1,17 +1,19 @@
 """Deterministic split of HDFS /clean/cleaned.csv into batch (10k) and streaming (3k)."""
 
 import hashlib
+import os
 import shutil
 import subprocess
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-HDFS_INPUT_DIR = "/clean/cleaned.csv"
-HDFS_BATCH_DIR = "/batch"
-STAGING_DIR = REPO_ROOT / "data/staging/replay_staging"
-STREAM_INPUT_DIR = REPO_ROOT / "stream_input"
-BAD_FILES_DIR = REPO_ROOT / "bad_files"
-TMP_BATCH_DIR = REPO_ROOT / "data/staging/batch_tmp"
+HDFS_BASE = os.environ.get("HDFS_BASE", "").rstrip("/")  # mis. /fault untuk uji fault injection
+HDFS_INPUT_DIR = f"{HDFS_BASE}/clean/cleaned.csv"
+HDFS_BATCH_DIR = f"{HDFS_BASE}/batch"
+STAGING_DIR = Path(os.environ.get("REPLAY_STAGING_DIR", REPO_ROOT / "data/staging/replay_staging"))
+STREAM_INPUT_DIR = Path(os.environ.get("STREAM_INPUT_DIR", REPO_ROOT / "stream_input"))
+BAD_FILES_DIR = Path(os.environ.get("BAD_FILES_DIR", REPO_ROOT / "bad_files"))
+TMP_BATCH_DIR = Path(os.environ.get("TMP_BATCH_DIR", REPO_ROOT / "data/staging/batch_tmp"))
 BATCH_LIMIT = 10000
 BATCH_PARTS = 4
 STREAM_PARTS = 10

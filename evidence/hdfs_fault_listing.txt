@@ -1,0 +1,13 @@
+Found 3 items
+drwxr-xr-x   - jenny supergroup          0 2026-12-10 21:11 /fault/batch
+drwxr-xr-x   - jenny supergroup          0 2026-12-10 21:11 /fault/clean
+drwxr-xr-x   - jenny supergroup          0 2026-12-10 21:10 /fault/models
+Found 5 items
+drwxr-xr-x   - jenny supergroup          0 2026-12-10 21:12 /fault/batch/output
+-rw-r--r--   1 jenny supergroup     202760 2026-12-10 21:11 /fault/batch/part-00000.csv
+-rw-r--r--   1 jenny supergroup     203700 2026-12-10 21:11 /fault/batch/part-00001.csv
+-rw-r--r--   1 jenny supergroup     202768 2026-12-10 21:11 /fault/batch/part-00002.csv
+-rw-r--r--   1 jenny supergroup     202443 2026-12-10 21:11 /fault/batch/part-00003.csv
+Found 2 items
+drwxr-xr-x   - jenny supergroup          0 2026-12-10 21:11 /fault/clean/cleaned.csv
+drwxr-xr-x   - jenny supergroup          0 2026-12-10 21:11 /fault/clean/cleaned.parquet

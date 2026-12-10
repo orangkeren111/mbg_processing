@@ -1,0 +1,12 @@
+Jumlah dokumen per koleksi (mongod lokal WSL, port 27018), diambil setelah fault injection
+﻿== mbg_fault (data rusak)
+batch_province_summary 114
+data_quality_log 14
+invalid_records 15
+pca_kitchens 12985
+stream_province_summary 114
+== mbg (bersih, tidak tersentuh)
+batch_province_summary 114
+data_quality_log 12
+pca_kitchens 13000
+stream_province_summary 114

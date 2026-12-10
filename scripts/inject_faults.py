@@ -16,6 +16,7 @@ Skenario `stream` (jalankan SETELAH split_batch_stream.py, SEBELUM streaming_job
 """
 
 import csv
+import os
 import random
 import shutil
 import sys
@@ -23,8 +24,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data/raw/mbg.csv"
-FAULTY = ROOT / "data/raw/mbg_faulty.csv"
-REPLAY = ROOT / "data/staging/replay_staging"
+REPLAY = Path(os.environ.get("REPLAY_STAGING_DIR", ROOT / "data/staging/replay_staging"))
+FAULTY = Path(os.environ.get("FAULTY_CSV", ROOT / "data/raw/mbg_faulty.csv"))
 SEED = 42
 
 
