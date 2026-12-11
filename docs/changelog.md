@@ -113,3 +113,13 @@
 - `scripts/run_fault_demo.sh`: menjalankan seluruh pipeline pada data rusak secara terisolasi (HDFS `/fault`, database `mbg_fault`).
   Override env baru: `MONGO_DB` (etl, load, streaming, server), `HDFS_BASE`/`REPLAY_STAGING_DIR`/`STREAM_INPUT_DIR`/`BAD_FILES_DIR`/`TMP_BATCH_DIR` (split), `FAULTY_CSV` (inject_faults).
 - Hasil dan bukti: `docs/fault_injection_results.md` dan `evidence/`.
+
+## Tab Live Streaming
+- Server: `GET /api/stream/status?expected=10` (logika murni `summarizeStream` di `presentation/server/lambda.js`, ada tes `npm test`).
+  Jumlah dapur per batch_id dihitung dari selisih `kitchen_count` kumulatif pada `history[]` tiap dokumen `stream_province_summary`
+  (log stream hanya mencatat records_processed per micro-batch, tanpa pemisahan per batch_id). Status: `running` bila ada log stream
+  dalam 45 detik terakhir, `finished` bila berkas diproses >= expected, `stopped` bila ada data tetapi tidak ada log baru, `idle` bila belum ada data.
+  Log dari run lama diabaikan (hanya log sejak riwayat pertama run sekarang).
+- Client: tab "Live Streaming" polling tiap 4 detik (interval dibersihkan saat tab ditutup, tombol Jeda), progress bar X dari 10 berkas,
+  batch + stream = gabungan, bar chart per batch_id, berkas terakhir masuk dan berkas rusak.
+- Diuji dengan streaming nyata (database terisolasi `mbg_live`, DEMO_MODE=1): screenshot `evidence/live_streaming_{1_start,2_mid,3_done}.png`.

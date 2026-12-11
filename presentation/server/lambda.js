@@ -113,3 +113,50 @@ export function summarizeQuality(logs, invalidCount = 0) {
     invalid_records: invalidCount,
   };
 }
+
+// Ringkas status speed layer (stream) untuk tampilan Live Streaming.
+// summaries: dokumen stream_province_summary (dengan history), logs: data_quality_log layer stream.
+// Jumlah dapur per batch_id dihitung dari selisih kitchen_count kumulatif pada history tiap dokumen.
+export function summarizeStream(summaries, logs, { totalFiles = 10, nowMs = Date.now(), runningWindowSec = 45 } = {}) {
+  const perBatch = new Map();
+  let totalKitchens = 0;
+  let firstTs = null;
+  for (const doc of summaries) {
+    totalKitchens += doc.kitchen_count || 0;
+    let prev = 0;
+    for (const h of [...(doc.history || [])].sort((a, b) => a.batch_id - b.batch_id)) {
+      perBatch.set(h.batch_id, (perBatch.get(h.batch_id) || 0) + ((h.kitchen_count || 0) - prev));
+      prev = h.kitchen_count || 0;
+      if (h.ts && (!firstTs || h.ts < firstTs)) firstTs = h.ts;
+    }
+  }
+  const batches = [...perBatch.entries()].sort((a, b) => a[0] - b[0]).map(([batch_id, kitchens]) => ({ batch_id, kitchens }));
+
+  // Hanya log dari run yang sekarang (sejak riwayat pertama); run lama dibuang.
+  const runLogs = firstTs ? logs.filter((l) => l.ts >= firstTs) : [];
+  const microBatches = runLogs.filter((l) => !l.event);
+  const badFiles = runLogs.filter((l) => l.event === "bad_file").map((l) => ({ file: l.file, reason: l.reason, ts: l.ts }));
+  const lastTs = runLogs.length ? runLogs.map((l) => l.ts).sort().at(-1) : null;
+  const filesDone = batches.length;
+  const ageSec = lastTs ? (nowMs - new Date(lastTs).getTime()) / 1000 : null;
+
+  let state = "idle";
+  if (filesDone >= totalFiles) state = "finished";
+  else if (ageSec != null && ageSec <= runningWindowSec) state = "running";
+  else if (filesDone > 0) state = "stopped";
+
+  return {
+    state,
+    total_files: totalFiles,
+    files_done: filesDone,
+    total_kitchens: totalKitchens,
+    last_update: lastTs,
+    seconds_since_update: ageSec == null ? null : Math.round(ageSec),
+    micro_batches: microBatches.length,
+    recent_files: microBatches.slice(-5).reverse().flatMap((l) => (l.files || []).map((f) => ({ file: f, records: l.records_processed || 0, ts: l.ts }))),
+    duplicate_rows_skipped: microBatches.reduce((s, l) => s + (l.duplicate_rows_skipped || 0), 0),
+    duplicate_groups_skipped: microBatches.reduce((s, l) => s + (l.duplicate_groups_skipped || 0), 0),
+    bad_files: badFiles,
+    batches,
+  };
+}

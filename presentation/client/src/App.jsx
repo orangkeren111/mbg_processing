@@ -4,12 +4,14 @@ import ScatterPCA from "./views/ScatterPCA.jsx";
 import Convergence from "./views/Convergence.jsx";
 import Combined from "./views/Combined.jsx";
 import Quality from "./views/Quality.jsx";
+import LiveStreaming from "./views/LiveStreaming.jsx";
 
 const TABS = [
   { id: "choropleth", label: "Province Choropleth" },
   { id: "scatter", label: "PCA Scatter" },
   { id: "combined", label: "Combined (Batch + Stream)" },
   { id: "quality", label: "Data Quality" },
+  { id: "live", label: "Live Streaming" },
   { id: "convergence", label: "Batch vs Stream Convergence" },
 ];
 
@@ -46,6 +48,7 @@ export default function App() {
         {activeTab === "scatter" && <ScatterPCA />}
         {activeTab === "combined" && <Combined />}
         {activeTab === "quality" && <Quality />}
+        {activeTab === "live" && <LiveStreaming />}
         {activeTab === "convergence" && <Convergence />}
       </main>
     </div>

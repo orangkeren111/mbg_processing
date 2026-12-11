@@ -3,7 +3,7 @@ import dns from "node:dns";
 import express from "express";
 import cors from "cors";
 import { MongoClient } from "mongodb";
-import { mergeByProvince, summarizeQuality } from "./lambda.js";
+import { mergeByProvince, summarizeQuality, summarizeStream } from "./lambda.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -133,6 +133,24 @@ app.get("/api/quality", async (_req, res) => {
     summary.stream.bad_files = summary.stream.bad_files.slice(-20).reverse();
     summary.invalid_by_reason = invalid.map((r) => ({ reason: r._id, count: r.count }));
     res.json(summary);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Status speed layer untuk tampilan Live Streaming (dipoll client tiap beberapa detik).
+app.get("/api/stream/status", async (req, res) => {
+  try {
+    const totalFiles = Number(req.query.expected) || 10;
+    const [summaries, logs] = await Promise.all([
+      db.collection("stream_province_summary").find({}, { projection: { kitchen_count: 1, history: 1 } }).toArray(),
+      db.collection("data_quality_log").find({ layer: "stream" }, { projection: { _id: 0 } }).sort({ ts: 1 }).toArray(),
+    ]);
+    const batchAgg = await db
+      .collection("batch_province_summary")
+      .aggregate([{ $group: { _id: null, n: { $sum: "$kitchen_count" } } }])
+      .toArray();
+    res.json({ ...summarizeStream(summaries, logs, { totalFiles }), batch_total: batchAgg[0]?.n || 0 });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

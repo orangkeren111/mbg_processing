@@ -17,3 +17,4 @@ export const getCombined = (protein) =>
   fetchJson(`/api/combined${protein ? `?protein=${encodeURIComponent(protein)}` : ""}`);
 export const getProteins = () => fetchJson("/api/proteins");
 export const getQuality = () => fetchJson("/api/quality");
+export const getStreamStatus = () => fetchJson("/api/stream/status");
