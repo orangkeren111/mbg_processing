@@ -1,0 +1,16 @@
+Run Luigi end-to-end di WSL jenny (run-id luigi-demo-1), terisolasi: MONGO_DB=mbg_luigi, HDFS_BASE=/luigi, luigid :8082, YARN aktif
+(mapreduce.framework.name=yarn). Hadoop 3.4.1, pyspark pip 3.5.10 dengan SPARK_HOME=~/spark, venv ~/mbg-venv, Luigi dari pip.
+
+Luigi Execution Summary: Scheduled 6 tasks, 6 ran successfully, tanpa task gagal.
+
+Tahap                 Durasi (dtk)
+1_etl                 54,7
+2_split               20,7
+3_batch_mapreduce     32,1   (YARN: application_1796979514471_0001, MAPREDUCE FINISHED/SUCCEEDED; 4 map, 2 reduce)
+4_load_batch          9,1
+5_streaming           178,5  (DEMO_MODE, 10 berkas, berhenti otomatis)
+
+Koleksi mbg_luigi: pca_kitchens 13000, batch_province_summary 114, stream_province_summary 114 (total stream 3000), data_quality_log 12.
+Database mbg utama tidak tersentuh (13000/114/114).
+Rerun dengan run-id yang sama: 1 task dijadwalkan, semua penanda dilewati ("complete ones were encountered").
+Uji penanda basi: penanda ada + HDFS_BASE=/tidak_ada -> peringatan "PERINGATAN: penanda ... ada tetapi .../clean/cleaned.csv tidak ada di HDFS".

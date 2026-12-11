@@ -52,7 +52,7 @@
 - [x] Orkestrasi Luigi: `pipeline/luigi_pipeline.py` (5 task + wrapper, marker `luigi_markers/<run-id>/`, rerun melewati task selesai)
 - [x] `scripts/inject_faults.py` (diuji lokal untuk 5 skenario)
 - [x] Jalankan end-to-end di WSL (Hadoop + MongoDB lokal) — sukses 11 Des 2026, lihat `docs/run_report_2026-12-11.md`
-- [ ] Jalankan MapReduce di YARN (sekarang masih LocalJobRunner) dan ambil `evidence/yarn_parallelism.png`
+- [x] MapReduce di YARN lewat Luigi (laptop jenny): `evidence/yarn_from_luigi.png`, 4 map + 2 reduce
 - [ ] Jalankan ulang tahap load & stream dengan `MONGO_URI` Atlas, lalu ambil screenshot jumlah koleksi
-- [ ] Screenshot UI Luigi (`luigid --port 8082` + `--scheduler`) sebagai pengganti bukti Oozie
+- [x] Screenshot UI Luigi sebagai pengganti bukti Oozie: `evidence/luigi_ui_task_list.png`, `evidence/luigi_ui_task_graph.png`
 - [ ] Diagram arsitektur, spesifikasi data, dokumen algoritma; isi slide 8 dan 10

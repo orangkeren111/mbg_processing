@@ -1,4 +1,4 @@
-"""Orkestrasi pipeline MBG dengan Luigi (pengganti Oozie).
+r"""Orkestrasi pipeline MBG dengan Luigi (pengganti Oozie).
 
 Lima task berurutan, sama dengan langkah manual di README:
 
@@ -24,6 +24,7 @@ import datetime as dt
 import glob
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -34,6 +35,9 @@ import luigi
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MARKER_ROOT = Path(os.environ.get("LUIGI_MARKER_DIR", REPO_ROOT / "luigi_markers"))
 LOG_ROOT = Path(os.environ.get("LUIGI_LOG_DIR", REPO_ROOT / "logs" / "luigi"))
+# Awalan path HDFS (kosong = default /batch, /clean). Dipakai juga oleh skrip pipeline, mis. HDFS_BASE=/fault
+# untuk run terisolasi bersama MONGO_DB=<nama db uji>. Default tidak berubah.
+HDFS_BASE = os.environ.get("HDFS_BASE", "").rstrip("/")
 
 
 def _env() -> dict:
@@ -133,15 +137,15 @@ class BatchMapReduceTask(MbgStep):
             raise RuntimeError("hadoop-streaming jar tidak ditemukan di $HADOOP_HOME/share/hadoop/tools/lib")
         py = "python3"
         return [
-            ["hdfs", "dfs", "-rm", "-r", "-f", "-skipTrash", "/batch/output"],
+            ["hdfs", "dfs", "-rm", "-r", "-f", "-skipTrash", f"{HDFS_BASE}/batch/output"],
             [
                 "hadoop", "jar", jars[0],
                 "-D", f"mapreduce.job.reduces={self.reduces}",
                 "-files", "pipeline/mapper.py,pipeline/reducer.py",
                 "-mapper", f"{py} mapper.py",
                 "-reducer", f"{py} reducer.py",
-                "-input", "/batch/part-*.csv",
-                "-output", "/batch/output",
+                "-input", f"{HDFS_BASE}/batch/part-*.csv",
+                "-output", f"{HDFS_BASE}/batch/output",
             ],
         ]
 
@@ -198,7 +202,23 @@ def main() -> int:
     parser.add_argument("--scheduler", action="store_true",
                         help="pakai luigid (central scheduler, UI http://localhost:8082) bukan local scheduler")
     parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--fresh", action="store_true",
+                        help="hapus penanda run-id ini dulu supaya semua tahap jalan ulang (default: lanjut dari yang gagal)")
     args = parser.parse_args()
+
+    run_markers = MARKER_ROOT / args.run_id
+    if args.fresh and run_markers.exists():
+        shutil.rmtree(run_markers)
+        print(f"[luigi] --fresh: penanda {run_markers} dihapus")
+    elif run_markers.exists():
+        # Penanda bisa basi bila HDFS/database dibersihkan sesudah run sebelumnya.
+        clean_dir = f"{HDFS_BASE}/clean/cleaned.csv"
+        probe = subprocess.run(["hdfs", "dfs", "-test", "-d", clean_dir], env=_env(),
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if (run_markers / "1_etl.done").exists() and probe.returncode != 0:
+            print(f"[luigi] PERINGATAN: penanda {run_markers} ada tetapi {clean_dir} tidak ada di HDFS "
+                  f"(data dihapus?). Tahap yang bertanda selesai akan dilewati; jalankan ulang dengan --fresh "
+                  f"atau --run-id baru.", file=sys.stderr)
 
     ok = luigi.build(
         [MbgPipeline(run_id=args.run_id)],

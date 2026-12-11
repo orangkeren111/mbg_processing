@@ -8,13 +8,13 @@ karena build Oozie 5.2.1 gagal untuk Hadoop 3 (lihat `docs/changelog.md`).
 ## Setup
 
 ```bash
-# Di WSL, dari folder repo (mis. ~/mbg_processing)
+# Di WSL, dari folder repo (path bebas: ~/mbg_processing atau /mnt/<drive>/...)
 # Pakai Python 3.12 (atau 3.10/3.11): PySpark 3.5 tidak cocok dengan Python 3.14
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r pipeline/requirements.txt
 cp pipeline/.env.example pipeline/.env      # isi MONGO_URI (jangan di-commit)
 
-# Environment Hadoop/Spark (sesuaikan path; letakkan di ~/.bashrc)
+# Environment Hadoop/Spark (path ini contoh; sesuaikan dengan laptopmu dan letakkan di ~/.bashrc)
 export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
 export HADOOP_HOME=/usr/local/hadoop
 export HADOOP_CONF_DIR=$HADOOP_HOME/etc/hadoop   # wajib: agar Spark membaca fs.defaultFS (HDFS)
@@ -110,8 +110,35 @@ python pipeline/luigi_pipeline.py --run-id demo-2  # run-id baru = jalankan semu
   tahap gagal, perbaiki lalu jalankan ulang perintah yang sama: Luigi melanjutkan dari tahap yang gagal.
 - **Ulang satu tahap:** hapus penandanya, misal `rm luigi_markers/<run-id>/5_streaming.done`, lalu jalankan
   ulang. (StreamingTask otomatis membuat ulang berkas replay bila `replay_staging/` sudah kosong.)
-- **Opsi:** `DEMO_MODE` streaming aktif secara default (15 dtk/berkas). Variabel `JAVA_HOME`, `HADOOP_HOME`,
-  dan `SPARK_HOME` diambil dari environment; bila kosong dipakai default (`SPARK_HOME` = folder pip pyspark).
+- **Mulai dari nol:** `--fresh` menghapus penanda run-id itu lebih dulu sehingga semua tahap jalan ulang
+  (`python pipeline/luigi_pipeline.py --run-id demo-2 --fresh`). Bila penanda ada tetapi `/clean/cleaned.csv`
+  sudah tidak ada di HDFS (data dibersihkan), skrip mencetak peringatan agar memakai `--fresh` atau run-id baru.
+- **Run terisolasi (tidak menyentuh data `mbg`):** set `MONGO_DB=mbg_uji HDFS_BASE=/uji` (opsional
+  `REPLAY_STAGING_DIR`, `STREAM_INPUT_DIR`, `BAD_FILES_DIR`, `TMP_BATCH_DIR`, `CHECKPOINT_PATH`,
+  `LUIGI_MARKER_DIR`, `LUIGI_LOG_DIR`) sebelum menjalankan perintah di atas. Default tanpa variabel ini tidak berubah.
+- **Opsi:** `DEMO_MODE` streaming aktif secara default (15 dtk/berkas). `JAVA_HOME`, `HADOOP_HOME`, `SPARK_HOME`
+  diambil dari environment; bila kosong dipakai default `/usr/lib/jvm/java-11-openjdk-amd64`, `/usr/local/hadoop`, dan folder pip pyspark.
+
+### Contoh lingkungan (path berbeda per laptop, sesuaikan)
+
+| | Laptop jenny | Laptop teman |
+|---|---|---|
+| Repo | `/mnt/d/GitHub/mbg_processing` | `/mnt/c/Kuliah/BigData/Project/mbg_processing` |
+| Hadoop | 3.4.1, `HADOOP_HOME=/usr/local/hadoop` | 3.4.3, `/usr/local/hadoop` |
+| Spark | `SPARK_HOME=~/spark` (ada juga pyspark pip 3.5.10) | PySpark dari pip, `SPARK_HOME` = folder paket |
+| Python | venv `~/mbg-venv` | venv `~/.venvs/mbg` |
+| MongoDB | mongod lokal `:27018` (atau Atlas lewat `MONGO_URI`) | mongod lokal `:27018` |
+
+Contoh di laptop jenny:
+```bash
+source ~/mbg-venv/bin/activate && pip install -r pipeline/requirements.txt
+export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64 HADOOP_HOME=/usr/local/hadoop SPARK_HOME=$HOME/spark
+export HADOOP_CONF_DIR=$HADOOP_HOME/etc/hadoop PYSPARK_PYTHON=$HOME/mbg-venv/bin/python3
+scripts/start_all.sh start
+python pipeline/luigi_pipeline.py --run-id demo-1
+```
+Agar MapReduce berjalan di YARN (bukan LocalJobRunner), `mapred-site.xml` harus berisi `mapreduce.framework.name=yarn`
+dan ResourceManager hidup; cek dengan `yarn application -list -appStates ALL` setelah tahap 3.
 
 UI Luigi (untuk bukti/screenshot): jalankan central scheduler di terminal lain, lalu pakai `--scheduler`.
 

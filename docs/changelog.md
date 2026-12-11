@@ -123,3 +123,10 @@
 - Client: tab "Live Streaming" polling tiap 4 detik (interval dibersihkan saat tab ditutup, tombol Jeda), progress bar X dari 10 berkas,
   batch + stream = gabungan, bar chart per batch_id, berkas terakhir masuk dan berkas rusak.
 - Diuji dengan streaming nyata (database terisolasi `mbg_live`, DEMO_MODE=1): screenshot `evidence/live_streaming_{1_start,2_mid,3_done}.png`.
+
+## Uji Luigi di laptop jenny dan perapian
+- Run end-to-end `luigi-demo-1` (WSL jenny, Hadoop 3.4.1, YARN aktif, luigid :8082) pada database `mbg_luigi` dan HDFS `/luigi`:
+  6 task sukses; ETL 54,7 dtk, split 20,7, MapReduce di YARN 32,1 (4 map, 2 reduce), load 9,1, streaming 178,5. Bukti di `evidence/luigi_*` dan `evidence/yarn_from_luigi.png`.
+- `luigi_pipeline.py` (perubahan minimal, default tidak berubah): path HDFS batch memakai `HDFS_BASE` (kosong = `/batch`); opsi `--fresh` menghapus
+  penanda run-id; peringatan bila penanda ada tetapi `/clean/cleaned.csv` tidak ada di HDFS; docstring dijadikan raw string (SyntaxWarning `\-`).
+- README: setup tidak lagi terikat path tertentu, tabel contoh lingkungan jenny vs teman, cara run terisolasi dan `--fresh`.
