@@ -48,7 +48,11 @@
 - [x] `etl_job.py`: skema 26 kolom, path `file://`, imputasi protein_type, log duplikat/unmapped/varians PCA (diuji lokal pada data asli: 13.000 baris, varians 3 PC = 87,8%)
 - [x] `split_batch_stream.py`: path repo-relatif, bersihkan sisa run
 - [x] `streaming_job.py`: PCA tersimpan dipakai di micro-batch, upsert idempoten, validasi schema drift ke `bad_files/`, berhenti otomatis
-- [x] Oozie: `run_step.sh` + workflow 5 aksi (diuji hanya sebagai XML; belum dijalankan di Oozie)
+- [x] ~~Oozie: `run_step.sh` + workflow 5 aksi~~ — dibatalkan, build Oozie gagal untuk Hadoop 3; `pipeline/oozie/` jadi arsip
+- [x] Orkestrasi Luigi: `pipeline/luigi_pipeline.py` (5 task + wrapper, marker `luigi_markers/<run-id>/`, rerun melewati task selesai)
 - [x] `scripts/inject_faults.py` (diuji lokal untuk 5 skenario)
-- [ ] Jalankan end-to-end di WSL (Hadoop, Oozie, Atlas) dan ambil bukti screenshot
+- [x] Jalankan end-to-end di WSL (Hadoop + MongoDB lokal) — sukses 11 Des 2026, lihat `docs/run_report_2026-12-11.md`
+- [ ] Jalankan MapReduce di YARN (sekarang masih LocalJobRunner) dan ambil `evidence/yarn_parallelism.png`
+- [ ] Jalankan ulang tahap load & stream dengan `MONGO_URI` Atlas, lalu ambil screenshot jumlah koleksi
+- [ ] Screenshot UI Luigi (`luigid --port 8082` + `--scheduler`) sebagai pengganti bukti Oozie
 - [ ] Diagram arsitektur, spesifikasi data, dokumen algoritma; isi slide 8 dan 10

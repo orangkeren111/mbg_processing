@@ -37,3 +37,7 @@ checkpoints/
 Thumbs.db
 .idea/
 .vscode/
+
+# Luigi (penanda task & log run)
+luigi_markers/
+logs/

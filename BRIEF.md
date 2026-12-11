@@ -14,11 +14,11 @@ pipeline/load_batch_to_atlas.py
 
 pipeline/streaming_job.py
 
-Oozie config (2):
+Orkestrasi (1) — Luigi, menggantikan Oozie:
 
-pipeline/oozie/workflow.xml
+pipeline/luigi_pipeline.py
 
-pipeline/oozie/job.properties
+(pipeline/oozie/workflow.xml dan job.properties disimpan sebagai arsip, tidak dipakai)
 
 Support (4):
 
@@ -143,32 +143,25 @@ Startup: drop stream_province_summary before stream starts (demo simplification 
 
 Schema: same as batch + "layer":"stream" + "history":[...]
 
-A.2 Oozie Config — Specs
-workflow.xml
-Linear, 5 shell-action nodes:
+A.2 Orkestrasi — Luigi (menggantikan Oozie)
+Oozie 5.2.1 tidak bisa dibangun untuk Hadoop 3, jadi orkestrasi memakai Luigi (pip install luigi).
+pipeline/luigi_pipeline.py — rantai linear 5 task, masing-masing menjalankan perintah shell yang sama dengan aksi Oozie lama:
 
-Action	Command	OK →
-Action 1	spark-submit etl_job.py	action2
-Action 2	python3 split_batch_stream.py	action3
-Action 3	hadoop jar $(ls $HADOOP_HOME/share/hadoop/tools/lib/hadoop-streaming-*.jar | head -n1) -D mapreduce.job.reduces=2 -files mapper.py,reducer.py -mapper mapper.py -reducer reducer.py -input /batch/part-*.csv -output /batch/output	action4
-Action 4	spark-submit load_batch_to_atlas.py	action5
-Action 5	spark-submit streaming_job.py	end
-Every action: <error to="fail"/>
+Task	Command	requires()
+EtlTask	spark-submit pipeline/etl_job.py	-
+SplitTask	python split_batch_stream.py	EtlTask
+BatchMapReduceTask	hdfs dfs -rm -r -f /batch/output; hadoop jar hadoop-streaming-*.jar -D mapreduce.job.reduces=2 -files mapper.py,reducer.py -mapper "python3 mapper.py" -reducer "python3 reducer.py" -input /batch/part-*.csv -output /batch/output	SplitTask
+LoadBatchTask	spark-submit pipeline/load_batch_to_atlas.py	BatchMapReduceTask
+StreamingTask	STREAM_EXIT_WHEN_DONE=1 spark-submit pipeline/streaming_job.py	LoadBatchTask
+MbgPipeline	WrapperTask	StreamingTask
 
-Workflow ends with <kill name="fail"/>
+output(): LocalTarget luigi_markers/<run_id>/<tahap>.done (JSON: waktu selesai, durasi, path log). Task yang outputnya sudah ada dilewati.
 
-Use <shell-action> for ALL (not native spark-action — simpler, no sharelib config)
+Gagal = exit code != 0 -> task FAILED, task berikutnya tidak jalan (setara <error to="fail"/>).
 
-Pass MONGO_URI via <env-var> in each shell-action
+MONGO_URI dibaca dari pipeline/.env oleh tiap skrip (tidak dilewatkan lewat Luigi).
 
-job.properties
-nameNode=hdfs://localhost:9000
-
-jobTracker=localhost:8032
-
-oozie.wf.application.path=/user/${user.name}/oozie/mbg
-
-EXEC_* paths to scripts inside workflow dir
+UI: luigid --port 8082 + python pipeline/luigi_pipeline.py --scheduler
 
 A.3 Presentation — Specs
 Express (server/index.js)
@@ -202,4 +195,4 @@ pipeline/.env.example: MONGO_URI=, DEMO_MODE=0
 
 data/raw/province_mapping.template.csv: header kaggle_name,geojson_name,province_code + 0 rows (you fill 38)
 
-README.md: exact run commands (order, env vars, Oozie submit) — reference for YOU
+README.md: exact run commands (order, env vars, Luigi run) — reference for YOU

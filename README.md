@@ -2,7 +2,8 @@
 
 Batch layer = Hadoop Streaming (MapReduce), speed layer = Spark Structured Streaming,
 serving layer = MongoDB Atlas, presentasi = Express + React. Semua pemrosesan di WSL,
-dashboard di Windows. Orkestrasi memakai **Apache Oozie** (5 shell-action berurutan).
+dashboard di Windows. Orkestrasi memakai **Luigi** (5 task berurutan, `pipeline/luigi_pipeline.py`). Oozie ditinggalkan
+karena build Oozie 5.2.1 gagal untuk Hadoop 3 (lihat `docs/changelog.md`).
 
 ## Setup
 
@@ -87,18 +88,39 @@ cd presentation/server && npm test
 Untuk menguji `streaming_job.py` tanpa menyentuh data `mbg`: set `MONGO_DB=mbg_test`,
 `REPLAY_STAGING_DIR`, `STREAM_INPUT_DIR`, `BAD_FILES_DIR`, dan `CHECKPOINT_PATH=file:///tmp/ckpt`.
 
-## Menjalankan lewat Oozie
+## Menjalankan lewat Luigi (orkestrasi)
 
-1. Edit `pipeline/oozie/job.properties`: `REPO_DIR` (path Linux repo di WSL), `PYSPARK_PYTHON` (python venv).
-2. Upload workflow dan jalankan:
-```bash
-hdfs dfs -mkdir -p /user/$USER/oozie/mbg
-hdfs dfs -put -f pipeline/oozie/workflow.xml pipeline/oozie/run_step.sh /user/$USER/oozie/mbg/
-oozie job -oozie http://localhost:11000/oozie -config pipeline/oozie/job.properties -run
+`pipeline/luigi_pipeline.py` menjalankan 5 tahap yang sama dengan langkah manual di atas:
+
 ```
-Semua skrip dijalankan dari `REPO_DIR` (data lokal dan `pipeline/.env` dibaca dari sana),
-jadi tidak perlu meng-upload skrip Python ke HDFS. `MONGO_URI` dibiarkan kosong di
-`job.properties` agar dibaca dari `pipeline/.env`.
+EtlTask -> SplitTask -> BatchMapReduceTask -> LoadBatchTask -> StreamingTask -> MbgPipeline
+```
+
+Setiap task yang sukses menulis penanda `luigi_markers/<run-id>/<tahap>.done` (berisi waktu selesai,
+durasi, dan path log). Log tiap tahap ada di `logs/luigi/<run-id>_<tahap>.log`. Keduanya tidak di-commit.
+
+```bash
+# Di WSL, dari folder repo, venv aktif, layanan (scripts/start_all.sh) sudah jalan
+pip install -r pipeline/requirements.txt          # termasuk luigi
+python pipeline/luigi_pipeline.py                  # run-id default = tanggal hari ini
+python pipeline/luigi_pipeline.py --run-id demo-2  # run-id baru = jalankan semua dari awal
+```
+
+- **Rerun aman:** perintah yang sama dengan run-id yang sama melewati task yang sudah selesai. Jika satu
+  tahap gagal, perbaiki lalu jalankan ulang perintah yang sama: Luigi melanjutkan dari tahap yang gagal.
+- **Ulang satu tahap:** hapus penandanya, misal `rm luigi_markers/<run-id>/5_streaming.done`, lalu jalankan
+  ulang. (StreamingTask otomatis membuat ulang berkas replay bila `replay_staging/` sudah kosong.)
+- **Opsi:** `DEMO_MODE` streaming aktif secara default (15 dtk/berkas). Variabel `JAVA_HOME`, `HADOOP_HOME`,
+  dan `SPARK_HOME` diambil dari environment; bila kosong dipakai default (`SPARK_HOME` = folder pip pyspark).
+
+UI Luigi (untuk bukti/screenshot): jalankan central scheduler di terminal lain, lalu pakai `--scheduler`.
+
+```bash
+luigid --port 8082                                 # terminal terpisah, UI di http://localhost:8082
+python pipeline/luigi_pipeline.py --scheduler --run-id demo-ui
+```
+
+Folder `pipeline/oozie/` disimpan sebagai arsip desain awal dan tidak dipakai lagi.
 
 ## Fault injection (Bab 7)
 

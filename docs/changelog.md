@@ -1,5 +1,32 @@
 # Changelog
 
+## 2026-12-11 — orkestrasi Luigi menggantikan Oozie
+
+- Baru: `pipeline/luigi_pipeline.py`, 5 task berantai (`EtlTask` → `SplitTask` →
+  `BatchMapReduceTask` → `LoadBatchTask` → `StreamingTask`) + wrapper `MbgPipeline`.
+  Penanda selesai di `luigi_markers/<run-id>/`, log per tahap di `logs/luigi/`.
+- `StreamingTask` membuat ulang berkas replay (split deterministik) bila `replay_staging/`
+  sudah kosong, karena `streaming_job.py` mengonsumsi berkas tersebut. Tanpa ini, mengulang
+  hanya tahap streaming menghasilkan `stream_province_summary` kosong.
+- `pipeline/requirements.txt`: tambah `luigi`. `.gitignore`: `luigi_markers/`, `logs/`.
+- Diuji di WSL (Hadoop 3.4.3, PySpark 3.5.10, MongoDB lokal): run penuh 6/6 task sukses
+  (~4,7 menit); rerun dengan run-id sama melewati semua task; hapus penanda tahap 4–5 →
+  hanya tahap 4–5 yang jalan. Hasil: `pca_kitchens` 13000, `batch_province_summary` 114,
+  `stream_province_summary` 114.
+- `README.md`, `BRIEF.md`: bagian Oozie diganti Luigi; `pipeline/oozie/` disimpan sebagai arsip.
+
+### Run end-to-end pertama yang lengkap (laptop Windows + WSL)
+- Seluruh pipeline berhasil dijalankan dari data mentah sampai dashboard. Rincian lingkungan,
+  durasi tiap tahap, angka hasil, dan catatan untuk tim ada di `docs/run_report_2026-12-11.md`.
+- Ringkas: 6/6 task Luigi sukses (± 4,8 menit); `pca_kitchens` 13.000, `batch_province_summary` 114,
+  `stream_province_summary` 114; dashboard tampil normal di `localhost:5173`.
+- Catatan lingkungan yang berbeda dari README lama: dataset diunduh dari Kaggle
+  (`luthfimuthathohirin/indonesia-makan-bergizi-gratis-mbg-telemetry`), Spark berasal dari paket pip
+  `pyspark` (jadi `SPARK_HOME` = folder paket, bukan `~/spark`), dan serving layer memakai mongod
+  lokal `127.0.0.1:27018` karena kredensial Atlas tidak tersedia.
+- Keterbatasan: job MapReduce berjalan sebagai `job_local...` (LocalJobRunner), bukan di YARN,
+  sehingga bukti paralelisme dari YARN UI belum bisa diambil. Counter tetap menunjukkan 4 map + 2 reduce.
+
 ## 2026-12-10 — verifikasi pipeline di WSL (YARN + MongoDB)
 
 ### Perbaikan bug

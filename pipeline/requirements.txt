@@ -4,3 +4,4 @@ python-dotenv
 numpy
 pandas
 setuptools
+luigi>=3.5
